@@ -1,0 +1,117 @@
+from functools import reduce
+import json, csv
+
+# Sample dataset: a list of student records with id, name, marks, branch, and activity status
+students = [
+    {"id": 151, "name": "Kavin", "marks": 82, "branch": "Mech", "active": True},
+    {"id": 152, "name": "aswin", "marks": 90, "branch": "CSE", "active": True},
+    {"id": 155, "name": "harshit", "marks": 85, "branch": "ECE", "active": False},
+    {"id": 100, "name": "arliKarthik", "marks": 75, "branch": "Mech", "active": False},
+    {"id": 160, "name": "chanadana", "marks": 90, "branch": "ECE", "active": True},
+    {"id": 159, "name": "Jahnavi", "marks": 93, "branch": "ME", "active": False}  # Note branch 'ME' vs 'Mech'
+]
+
+# Function that checks if a student's branch is CSE
+def is_cse(student: dict) -> bool:
+    return student["branch"] == "CSE"
+
+# Equivalent check using a lambda
+is_cse_lambda = lambda s: s["branch"] == "CSE"
+
+# Test the functions on the first student
+print(is_cse(students[0]))        # False for 'Kavin' (branch: 'Mech')
+print(is_cse_lambda(students[0])) # False
+
+# Extract all names using map + lambda
+names = list(map(lambda s: s["name"], students))
+print(names)  # ['Kavin', 'aswin', 'harshit', 'arliKarthik', 'chanadana', 'Jahnavi']
+
+# Filter only active students
+active_students = list(filter(lambda s: s["active"], students))
+
+# NOTE: The following line prints a generator object, not the names.
+# To print actual names, wrap with list(...)
+# print(s["name"] for s in active_students)
+print([s["name"] for s in active_students])  # ['Kavin', 'aswin', 'chanadana']
+
+# Sum of marks using functools.reduce
+total = reduce(lambda acc, s: acc + s["marks"], students, 0)
+print(total)  # 82 + 90 + 85 + 75 + 90 + 93 = 515
+
+# Sum of marks using a simple loop
+total = 0
+for s in students:
+    total += s["marks"]
+print(total)  # 515
+
+# List comprehension to get names
+names = [s["name"] for s in students]
+print(names)
+
+# List of students in CSE using filter-style comprehension
+cse_students = [s for s in students if s["branch"] == "CSE"]
+print([s["name"] for s in cse_students])  # ['aswin']
+
+# Directly get CSE names via comprehension
+cse_names = [s["name"] for s in students if s["branch"] == "CSE"]
+print(cse_names)  # ['aswin']
+
+# Build a dictionary mapping id -> name
+id_toname = {s["id"]: s["name"] for s in students}
+print(id_toname)  # {151: 'Kavin', 152: 'aswin', ...}
+
+# Create name-branch pairs only for matching branches
+branches = ["CSE", "ECE", "ME"]  # Note: 'Mech' is not included; 'ME' vs 'Mech' mismatch may skip 'Mech' students
+pairs = [(s["name"], b) for s in students for b in branches if s["branch"] == b]
+print(pairs)  # Pairs for branches that match exactly in 'branches' list
+
+# Sort students by marks in descending order
+by_mark = sorted(students, key=lambda s: s["marks"], reverse=True)
+print([(s["name"], s["marks"]) for s in by_mark])  # [('Jahnavi', 93), ('aswin', 90), ('chanadana', 90), ...]
+
+# Group students by branch using setdefault
+groups = {}
+for s in students:
+    groups.setdefault(s["branch"], []).append(s)
+
+# Print grouped names by branch
+print({k: [x["name"] for x in v] for k, v in groups.items()})
+
+# Enrich active students with a grade field based on marks
+# NOTE: Replace '>=' comparison properly; if you copied from HTML, '&gt;' should be '>'
+active = [s for s in students if s["active"]]
+enriched = [{**s, "grade": "A" if s["marks"] >= 80 else "B"} for s in active]
+
+# Sort enriched active students by marks descending
+final = sorted(enriched, key=lambda s: s["marks"], reverse=True)
+print([(s["name"], s["grade"], s["marks"]) for s in final])  # [('Jahnavi' is inactive, so not included), ...]
+
+# --- Basic file I/O: write and read a text file ---
+with open("marks.txt", "w", encoding="utf-8") as f:
+    f.write("Marks file\n")
+    f.write("Total students: 5")  # NOTE: Your dataset has 6 students; update if needed.
+
+with open("marks.txt", "r", encoding="utf-8") as f:
+    content = f.read()
+print(content)  # Displays the contents of marks.txt
+
+# --- JSON: serialize and deserialize the students list ---
+with open("students.json", "w", encoding="utf-8") as f:
+    json.dump(students, f, indent=2)  # Pretty-print with indentation
+
+with open("students.json", "r", encoding="utf-8") as f:
+    loaded = json.load(f)
+print(loaded[0])  # First student record from JSON
+
+# --- CSV: write students to a CSV and read them back ---
+with open("students.csv", "w", newline="", encoding="utf-8") as f:
+    writer = csv.DictWriter(f, fieldnames=["id", "name", "marks", "branch", "active"])
+    writer.writeheader()
+    for s in students:
+        writer.writerow(s)
+
+with open("students.csv", "r", encoding="utf-8") as f:
+    reader = csv.DictReader(f)
+    rows = list(reader)
+
+print(rows[0])  # First row read back from the CSV
